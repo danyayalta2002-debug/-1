@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClipForge</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#eef1ff;font:15px system-ui,sans-serif}
+header{padding:20px 6%;border-bottom:1px solid #303750;display:flex;justify-content:space-between;align-items:center}
+main{max-width:1100px;margin:auto;padding:28px 5%}
+h1{font-size:clamp(28px,5vw,46px);letter-spacing:-2px}
+.logo{font-size:25px;font-weight:850;color:#bd9bff}
+.layout{display:grid;grid-template-columns:310px 1fr;gap:18px}
+.panel,.scene{background:#151d32;border:1px solid #303c57;border-radius:16px;padding:18px;margin-bottom:12px}
+label{display:block;margin:14px 0 6px;font-size:13px;color:#aeb9d3}
+input,select,textarea{width:100%;background:#0c1425;color:white;border:1px solid #43506d;border-radius:9px;padding:11px;font:inherit}
+textarea{resize:vertical;min-height:65px}
+button{border:0;border-radius:9px;padding:11px 14px;background:#303d59;color:white;font:600 14px system-ui;cursor:pointer}
+.primary{background:linear-gradient(100deg,#7957ed,#ad65ed)}
+button:hover{filter:brightness(1.2)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1}
+.wide{width:100%;margin-top:14px}
+.muted,p{color:#a5b2ce;font-size:13px}
+.scenehead,.project{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.scenehead button{padding:5px 9px}
+.preview{max-width:290px;margin:15px auto;aspect-ratio:9/16;background:linear-gradient(155deg,#352374,#111a31);border:6px solid #414c68;border-radius:28px;padding:20px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:18px}
+.preview strong{font-size:22px}
+.hidden{display:none!important}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">◈ ClipForge</div>
+  <span class="muted">Creator Studio</span>
+</header>
+<main>
+  <span class="muted">СТУДИЯ КОРОТКИХ ВИДЕО</span>
+  <h1>Сценарии без лишней возни</h1>
+  <p>Создавай, редактируй и сохраняй свои идеи.</p>
+  <div class="layout">
+    <aside>
+      <div class="panel">
+        <h2>Новый сценарий</h2>
+        <label>Тема</label>
+        <input id="topic" placeholder="Например: секреты FC 26" maxlength="150">
+        <label>Платформа</label>
+        <select id="platform">
+          <option>TikTok</option>
+          <option>YouTube Shorts</option>
+          <option>Instagram Reels</option>
+        </select>
+        <label>Шаблон</label>
+        <select id="style">
+          <option>Топ-5</option>
+          <option>История</option>
+          <option>Обучение</option>
+          <option>Реклама</option>
+          <option>Новости</option>
+        </select>
+        <label>Длительность</label>
+        <select id="duration">
+          <option value="15">15 секунд</option>
+          <option value="30" selected>30 секунд</option>
+          <option value="60">60 секунд</option>
+        </select>
+        <label>Сцен</label>
+        <select id="count">
+          <option>3</option>
+          <option selected>5</option>
+          <option>6</option>
+        </select>
+        <button class="primary wide" onclick="generate()">Создать сценарий</button>
+        <p>Генерация по встроенным шаблонам, без ИИ и платных API.</p>
+      </div>
+      <div class="panel">
+        <h2>Мои проекты</h2>
+        <div id="projects"></div>
+      </div>
+    </aside>
+    <section>
+      <div class="panel">
+        <h2 id="heading">Редактор сцен</h2>
+        <div class="row">
+          <button onclick="save()">Сохранить</button>
+          <button onclick="exportTxt()">Экспорт TXT</button>
+          <button onclick="preview()">Предпросмотр</button>
+        </div>
+      </div>
+      <div id="scenes"></div>
+      <button class="wide" onclick="add()">+ Добавить сцену</button>
+      <div id="phone" class="preview hidden"></div>
+      <p id="status"></p>
+    </section>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let scenes=[],title='',platform='',duration=30;
+const msg=s=>$('status').textContent=s;
+
+function generate(){
+  title=$('topic').value.trim();
+  if(!title){msg('Сначала введи тему.');return}
+  platform=$('platform').value;
+  duration=+$('duration').value;
+  let n=+$('count').value,style=$('style').value;
+  let stages=style==='Топ-5'
+    ?['Цепляющее вступление','Первый пункт','Следующий пункт','Ещё один пункт','Итог и призыв']
+    :style==='История'
+    ?['Завязка','Контекст','Развитие','Кульминация','Финал']
+    :['Зацепка','Введение','Главная мысль','Пример','Финал'];
+  scenes=Array.from({length:n},(_,i)=>{
+    let a=Math.round(i*duration/n);
+    let b=Math.round((i+1)*duration/n);
+    let s=stages[Math.round(i*(stages.length-1)/(n-1))];
+    return {
+      time:a+'–'+b+' сек',
+      visual:s+': '+title,
+      voice:i===0?'Сегодня разберём: '+title:
+        i===n-1?'Подведём итог: '+title:
+        'Продолжаем разбирать тему: '+title,
+      text:i===0?title:s
+    };
+  });
+  render();
+  msg('Сценарий создан. Проверь и уточни текст перед публикацией.');
+}
+
+function render(){
+  $('heading').textContent=title||'Редактор сцен';
+  let root=$('scenes');
+  root.innerHTML='';
+  if(!scenes.length)root.textContent='Создай сценарий или добавь сцену.';
+  scenes.forEach((s,i)=>{
+    let d=document.createElement('div');
+    d.className='scene';
+    let h=document.createElement('div');
+    h.className='scenehead';
+    let t=document.createElement('b');
+    t.textContent='Сцена '+(i+1);
+    h.append(t);
+    let controls=document.createElement('div');
+    [
+      ['↑',()=>move(i,-1)],
+      ['↓',()=>move(i,1)],
+      ['×',()=>{scenes.splice(i,1);render()}]
+    ].forEach(([v,f])=>{
+      let b=document.createElement('button');
+      b.textContent=v;b.onclick=f;controls.append(b);
+    });
+    h.append(controls);d.append(h);
+    [
+      ['time','Тайминг'],
+      ['visual','Видеоряд'],
+      ['voice','Озвучка'],
+      ['text','Текст на экране']
+    ].forEach(([k,l])=>{
+      let lab=document.createElement('label');
+      lab.textContent=l;
+      let el=document.createElement(k==='time'?'input':'textarea');
+      el.value=s[k]||'';
+      el.oninput=()=>s[k]=el.value;
+      d.append(lab,el);
+    });
+    root.append(d);
+  });
+  $('phone').classList.add('hidden');
+}
+
+function move(i,d){
+  let j=i+d;
+  if(j<0||j>=scenes.length)return;
+  [scenes[i],scenes[j]]=[scenes[j],scenes[i]];
+  render();
+}
+function add(){
+  scenes.push({time:'',visual:'',voice:'',text:''});
+  render();
+}
+function get(){
+  try{return JSON.parse(localStorage.getItem('clipforge')||'[]')}
+  catch{return []}
+}
+function save(){
+  if(!scenes.length)return msg('Нет сцен для сохранения');
+  let p=get();
+  p.unshift({
+    id:Date.now(),title:title||'Без названия',
+    platform,duration,scenes
+  });
+  try{
+    localStorage.setItem('clipforge',JSON.stringify(p));
+    projects();msg('Проект сохранён в браузере');
+  }catch{msg('Не удалось сохранить')}
+}
+function projects(){
+  $('projects').innerHTML='';
+  let p=get();
+  if(!p.length){$('projects').textContent='Пока нет проектов';return}
+  p.forEach(x=>{
+    let d=document.createElement('div');
+    d.className='project';
+    let t=document.createElement('span');
+    t.textContent=x.title;
+    let b=document.createElement('button');
+    b.textContent='Открыть';
+    b.onclick=()=>{
+      title=x.title;platform=x.platform;duration=x.duration;
+      scenes=x.scenes;
+      $('topic').value=title;
+      $('platform').value=platform;
+      $('duration').value=duration;
+      render();
+    };
+    let del=document.createElement('button');
+    del.textContent='×';
+    del.onclick=()=>{
+      localStorage.setItem('clipforge',
+        JSON.stringify(get().filter(y=>y.id!==x.id)));
+      projects();
+    };
+    d.append(t,b,del);
+    $('projects').append(d);
+  });
+}
+function exportTxt(){
+  if(!scenes.length)return msg('Нет сцен');
+  let content=title+'\n'+platform+'\n\n'+
+    scenes.map((s,i)=>
+      'Сцена '+(i+1)+' | '+s.time+
+      '\nВидеоряд: '+s.visual+
+      '\nОзвучка: '+s.voice+
+      '\nЭкран: '+s.text
+    ).join('\n\n');
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(
+    new Blob([content],{type:'text/plain;charset=utf-8'})
+  );
+  a.download='clipforge.txt';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function preview(){
+  if(!scenes.length)return;
+  let p=$('phone');
+  p.classList.remove('hidden');
+  let i=0;
+  function draw(){
+    p.innerHTML='';
+    let t=document.createElement('strong');
+    t.textContent=scenes[i].text||'Без текста';
+    let v=document.createElement('div');
+    v.textContent=scenes[i].visual;
+    let b=document.createElement('button');
+    b.textContent='Следующая сцена →';
+    b.onclick=()=>{i=(i+1)%scenes.length;draw()};
+    p.append(t,v,b);
+  }
+  draw();
+  p.scrollIntoView({behavior:'smooth'});
+}
+projects();
+</script>
+</body>
+</html>
